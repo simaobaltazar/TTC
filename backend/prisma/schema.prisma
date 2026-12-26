@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  cliente
+  admin
+
+  @@map("role")
+}
+
+enum EventType {
+  evento
+  alerta
+
+  @@map("event_type")
+}
+
+enum ReservationStatus {
+  agendada
+  ativa
+  entregue
+  concluida
+  expirada
+  cancelada
+
+  @@map("reservation_status")
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(100)
+  email        String        @unique @db.VarChar(255)
+  passwordHash String        @map("password_hash") @db.VarChar(255)
+  role         Role          @default(cliente)
+  nfcTag       String?       @unique @map("nfc_tag") @db.VarChar(16)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  reservations Reservation[]
+
+  @@map("users")
+}
+
+model Box {
+  id           Int           @id @default(autoincrement())
+  name         String        @db.VarChar(100)
+  mqttTopic    String        @unique @map("mqtt_topic") @db.VarChar(32)
+  online       Boolean       @default(false)
+  weight       Float         @default(0) // gramas
+  doorOpen     Boolean       @default(false) @map("door_open")
+  hasParcel    Boolean       @default(false) @map("has_parcel")
+  lastSeenAt   DateTime?     @map("last_seen_at") @db.Timestamptz
+  reservations Reservation[]
+  events       Event[]
+
+  @@map("boxes")
+}
+
+model Reservation {
+  id        Int               @id @default(autoincrement())
+  userId    Int               @map("user_id")
+  boxId     Int               @map("box_id")
+  code      String            @db.VarChar(8) // texto, para não perder zeros à esquerda
+  startsAt  DateTime          @map("starts_at") @db.Timestamptz
+  endsAt    DateTime          @map("ends_at") @db.Timestamptz
+  status    ReservationStatus @default(agendada)
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  user      User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  box       Box               @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  events    Event[]
+
+  @@index([userId])
+  @@index([boxId])
+  @@map("reservations")
+  
+}
+
+
+model Event {
+  id            Int          @id @default(autoincrement())
+  boxId         Int          @map("box_id")
+  reservationId Int?         @map("reservation_id")
+  type          EventType
+  message       String       @db.VarChar(255)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  box           Box          @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+
+  @@index([boxId])
+  @@index([reservationId])
+  @@map("events")
+}

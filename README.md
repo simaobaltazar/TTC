@@ -10,7 +10,17 @@ e comunica por MQTT com uma API.
 | `frontend/` | Interface web |
 | `tests/` | Testes |
 
-## Arrancar a base de dados
+# Arrancar a base de dados
 
-1. Em `backend/`, copiar o `.env.example` para `.env` e trocar a password.
-2. Correr `docker compose up -d`.
+Precisas do Docker Desktop e do Node.js. Dentro de `backend/`:
+
+1. Copiar o `.env.example` para `.env` e trocar a password nos dois sítios
+   (`POSTGRES_PASSWORD` e `DATABASE_URL`).
+2. Arrancar a base de dados, instalar as dependências, aplicar as migrações e correr o seed:
+
+   ```bash
+   docker compose up -d
+   npm install
+   npx prisma migrate dev
+   npm run db:seed
+   ```
