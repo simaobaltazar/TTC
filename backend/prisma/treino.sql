@@ -25,9 +25,9 @@ FROM reservations r
 JOIN users u ON u.id = r.user_id
 WHERE r.status = 'entregue';
 
--- Eventos com o cliente(vazio = cliente sem reserva)
+-- Eventos com o cliente(vazio = evento sem reserva)
 SELECT e.created_at, e.type, e.message, u.name AS cliente
 FROM events e
 LEFT JOIN reservations r ON r.id = e.reservation_id
 LEFT JOIN users u ON u.id = r.user_id
-ORDER BY e.created_at;
+ORDER BY e.created_at DESC;
