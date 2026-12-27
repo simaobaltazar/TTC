@@ -61,24 +61,21 @@ model Box {
 }
 
 model Reservation {
-  id        Int               @id @default(autoincrement())
-  userId    Int               @map("user_id")
-  boxId     Int               @map("box_id")
-  code      String            @db.VarChar(8) // texto, para não perder zeros à esquerda
-  startsAt  DateTime          @map("starts_at") @db.Timestamptz
-  endsAt    DateTime          @map("ends_at") @db.Timestamptz
-  status    ReservationStatus @default(agendada)
-  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  user      User              @relation(fields: [userId], references: [id], onDelete: Restrict)
-  box       Box               @relation(fields: [boxId], references: [id], onDelete: Restrict)
-  events    Event[]
+  id         Int               @id @default(autoincrement())
+  userId     Int               @map("user_id")
+  boxId      Int               @map("box_id")
+  code       String            @db.VarChar(8)
+  reservedOn DateTime          @map("reserved_on") @db.Date
+  status     ReservationStatus @default(agendada)
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  user       User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  box        Box               @relation(fields: [boxId], references: [id], onDelete: Restrict)
+  events     Event[]
 
   @@index([userId])
   @@index([boxId])
   @@map("reservations")
-  
 }
-
 
 model Event {
   id            Int          @id @default(autoincrement())

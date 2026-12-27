@@ -1,8 +1,9 @@
 const { HttpError } = require('./errors');
 
-function validate(schema) {
+function validate(schema, property = 'body') {
     return (req, res, next) => {
-        const result = schema.safeParse(req.body ?? {});
+        const result = schema.safeParse(req[property] ?? {});
+
 
         if (!result.success) {
             const detail = result.error.issues
@@ -11,7 +12,7 @@ function validate(schema) {
             return next(new HttpError(400, detail));
         }
 
-        req.body = result.data;
+        req[property] = result.data;
         next();
     };
 }

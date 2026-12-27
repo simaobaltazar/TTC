@@ -5,11 +5,11 @@ WHERE role = 'cliente'
 ORDER BY name;
 
 -- Reservas com o nome do cliente e da caixa
-SELECT r.id, u.name AS cliente, b.name AS caixa, r.code, r.status, r.starts_at, r.ends_at
+SELECT r.id, u.name AS cliente, b.name AS caixa, r.code, r.status, r.reserved_on
 FROM reservations r
 JOIN users u ON u.id = r.user_id
 JOIN boxes b ON b.id = r.box_id
-ORDER BY r.starts_at;
+ORDER BY r.reserved_on;
 
 -- Quantas reservas tem cada cliente(inclui quem tem 0)
 SELECT u.name AS cliente, COUNT(r.id) AS reservas
@@ -20,7 +20,7 @@ GROUP BY u.id, u.name
 ORDER BY u.name;
 
 -- Encomendas por levantar
-SELECT r.id, u.name AS cliente, r.code, r.ends_at
+SELECT r.id, u.name AS cliente, r.code, r.reserved_on
 FROM reservations r
 JOIN users u ON u.id = r.user_id
 WHERE r.status = 'entregue';
