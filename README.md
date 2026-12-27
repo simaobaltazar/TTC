@@ -24,7 +24,16 @@ Precisas do Docker Desktop e do Node.js. Dentro de `backend/`:
 
    É com ele que a API assina os tokens do login. Sem `JWT_SECRET` ou
    `DATABASE_URL`, a API não arranca.
-3. Arrancar a base de dados, instalar as dependências, aplicar as migrações e correr o seed:
+3. Criar os dois utilizadores do Mosquitto. Cada comando pede uma password:
+
+   ```bash
+   docker compose run --rm mosquitto mosquitto_passwd -c /mosquitto/config/passwd caixa
+   docker compose run --rm mosquitto mosquitto_passwd /mosquitto/config/passwd api
+   ```
+
+   O ficheiro `mosquitto/passwd` não vai para o GitHub, e sem ele o Mosquitto não arranca.
+4. Arrancar a base de dados e o Mosquitto, instalar as dependências, aplicar as migrações
+   e correr o seed:
 
    ```bash
    docker compose up -d
@@ -33,7 +42,7 @@ Precisas do Docker Desktop e do Node.js. Dentro de `backend/`:
    npm run db:seed
    ```
 
-4. Arrancar a API em `http://localhost:3000`:
+5. Arrancar a API em `http://localhost:3000`:
 
    ```bash
    npm start

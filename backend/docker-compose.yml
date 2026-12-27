@@ -13,5 +13,13 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    ports:
+      - "1883:1883" 
+    volumes:
+      - ./mosquitto:/mosquitto/config
+
 volumes:
   pgdata:
