@@ -8,6 +8,10 @@ const TOPICS = ['online', 'estado', 'evento', 'alerta'].map((kind) => `caixacorr
 
 let client;
 
+function markAllOffline() {
+    return prisma.box.updateMany({ where: { online: true }, data: { online: false } });
+}
+
 function connectMqtt() {
     client = mqtt.connect(process.env.MQTT_URL, {
         username: process.env.MQTT_USER,
@@ -18,12 +22,17 @@ function connectMqtt() {
     // Ao ligar: as caixas que estiverem online voltam a dizê-lo (mensagem retida)
     client.on('connect', async () => {
         try {
-            await prisma.box.updateMany({ data: { online: false } });
+            await markAllOffline();
             await client.subscribeAsync(TOPICS);
             console.log('[MQTT] À escuta');
         } catch (error) {
             console.error('[MQTT] Não consegui subscrever:', error.message);
         }
+    });
+
+    // Sem ligação ao broker não sabemos o estado das caixas
+    client.on('close', () => {
+        markAllOffline().catch((error) => console.error('[MQTT] Erro ao marcar offline:', error.message));
     });
 
     client.on('message', (topic, payload) => {
