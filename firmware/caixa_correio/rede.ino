@@ -69,8 +69,8 @@ void ligarMQTT() {
   if (mqtt.connect(id.c_str(), temUser ? mqtt_user : NULL, temUser ? mqtt_pass : NULL,
                    topico("online").c_str(), 1, true, "0")) {
     Serial.println("[MQTT] Ligado");
-    mqtt.publish(topico("online").c_str(), "1", true);
     mqtt.subscribe(topico("cmd").c_str());
+    mqtt.publish(topico("online").c_str(), "1", true);
     publicarEstado();
   } else {
     Serial.println("[MQTT] Falhou, estado = " + String(mqtt.state()));

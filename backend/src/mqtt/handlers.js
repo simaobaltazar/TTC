@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { prisma } = require('../db');
+const { onBoxEvent, syncBox } = require('../services/cycleService');
 
 const stateSchema = z.object({
     peso: z.number(),
@@ -22,7 +23,9 @@ async function handleMessage(topic, text) {
 }
 
 async function saveOnline(box, text) {
-    await prisma.box.update({ where: { id: box.id }, data: { online: text === '1' } });
+    const online = text === '1';
+    await prisma.box.update({ where: { id: box.id }, data: { online } });
+    if (online) await syncBox(box);
 }
 
 async function saveState(box, text) {
@@ -51,6 +54,8 @@ async function saveEvent(box, type, text) {
         }),
         prisma.box.update({ where: { id: box.id }, data: { lastSeenAt: new Date() } })
     ]);
+
+    if (type === 'evento' && reservation) await onBoxEvent(box, reservation, message);
 }
 
 module.exports = { handleMessage };

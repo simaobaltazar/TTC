@@ -1,7 +1,6 @@
 const mqtt = require('mqtt');
 const { prisma } = require('../db');
 const { HttpError } = require('../middleware/errors');
-const { handleMessage } = require('./handlers');
 
 // caixacorreio/<caixa>/online, /estado, /evento e /alerta
 const TOPICS = ['online', 'estado', 'evento', 'alerta'].map((kind) => `caixacorreio/+/${kind}`);
@@ -12,7 +11,7 @@ function markAllOffline() {
     return prisma.box.updateMany({ where: { online: true }, data: { online: false } });
 }
 
-function connectMqtt() {
+function connectMqtt(handleMessage) {
     client = mqtt.connect(process.env.MQTT_URL, {
         username: process.env.MQTT_USER,
         password: process.env.MQTT_PASSWORD,

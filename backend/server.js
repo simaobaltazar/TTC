@@ -12,6 +12,8 @@ const { notFound, errorHandler } = require('./src/middleware/errors');
 const boxRoutes = require('./src/routes/boxes');
 const reservationRoutes = require('./src/routes/reservations');
 const { connectMqtt } = require('./src/mqtt/client');
+const { handleMessage } = require('./src/mqtt/handlers');
+const { startScheduler } = require('./src/scheduler');
 
 const app = express();
 app.use(express.json({ limit: '10kb' }));
@@ -24,7 +26,8 @@ app.use('/api/reservations', reservationRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
-connectMqtt();
+connectMqtt(handleMessage);
+startScheduler();
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`API em http://localhost:${PORT}`));
