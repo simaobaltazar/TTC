@@ -5,6 +5,7 @@ import { getToken } from "../session";
 import ClientTags from "../components/ClientTags";
 import MyReservation from "../components/MyReservation";
 import NewReservation from "../components/NewReservation";
+import ParcelStatus from "../components/ParcelStatus";
 import ReservationList from "../components/ReservationList";
 
 // A reserva em curso; se não houver, a próxima agendada
@@ -61,6 +62,8 @@ function DashboardPage({ user, onUnauthorized }) {
     return () => socket.close();
   }, [reload]);
 
+  const current = pickCurrent(reservations);
+
   return (
     <main className="container">
       {status === "loading" && <p className="muted">A carregar as reservas…</p>}
@@ -79,7 +82,10 @@ function DashboardPage({ user, onUnauthorized }) {
           {user.role === "admin" ? (
             <ClientTags onError={handleError} />
           ) : (
-            <MyReservation reservation={pickCurrent(reservations)} onError={handleError} />
+            <>
+              <ParcelStatus reservation={current} />
+              <MyReservation reservation={current} onError={handleError} />
+            </>
           )}
           <NewReservation reservations={reservations} onCreated={reload} onError={handleError} />
           <ReservationList reservations={reservations} onChanged={reload} onError={handleError} />

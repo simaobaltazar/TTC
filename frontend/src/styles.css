@@ -258,6 +258,31 @@ form .error {
   color: var(--red);
 }
 
+/* ---------- A minha encomenda ---------- */
+.encomenda {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-left: 4px solid var(--red);
+  background: var(--pink);
+  font-size: 14px;
+}
+
+.encomenda strong {
+  font-size: 20px;
+  color: var(--red-dark);
+}
+
+.encomenda.chegou {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.encomenda.chegou strong {
+  color: var(--green);
+}
+
 /* ---------- Nova reserva ---------- */
 .row {
   display: flex;
