@@ -3,6 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd())
+  const apiUrl = env.VITE_API_URL || 'http://localhost:3000'
 
   return {
     plugins: [react()],
@@ -10,7 +11,8 @@ export default defineConfig(({ mode }) => {
       // O browser pede /api ao Vite e o Vite passa o pedido à API.
       // Assim não é preciso CORS no backend.
       proxy: {
-        '/api': env.VITE_API_URL || 'http://localhost:3000',
+        '/api': apiUrl,
+        '/ws': { target: apiUrl, ws: true }, // WebSocket
       },
     },
   }

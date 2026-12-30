@@ -14,6 +14,7 @@ const reservationRoutes = require('./src/routes/reservations');
 const { connectMqtt } = require('./src/mqtt/client');
 const { handleMessage } = require('./src/mqtt/handlers');
 const { startScheduler } = require('./src/scheduler');
+const { startWebSocket } = require('./src/websocket');
 
 const app = express();
 app.use(express.json({ limit: '10kb' }));
@@ -30,4 +31,5 @@ connectMqtt(handleMessage);
 startScheduler();
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`API em http://localhost:${PORT}`));
+const server = app.listen(PORT, () => console.log(`API em http://localhost:${PORT} (WebSocket em /ws)`));
+startWebSocket(server);

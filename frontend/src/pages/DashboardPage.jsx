@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { listReservations } from "../api";
 import { today } from "../utils";
+import { getToken } from "../session";
 import MyReservation from "../components/MyReservation";
 import NewReservation from "../components/NewReservation";
 import ReservationList from "../components/ReservationList";
@@ -43,6 +44,20 @@ function DashboardPage({ onUnauthorized }) {
 
   useEffect(() => {
     reload();
+  }, [reload]);
+
+  // WebSocket: a API avisa quando uma reserva muda de estado
+  // (por exemplo, a caixa diz que a encomenda foi entregue) e a lista é recarregada
+  useEffect(() => {
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const socket = new WebSocket(`${protocol}://${window.location.host}/ws?token=${getToken()}`);
+
+    socket.onmessage = (event) => {
+      const message = JSON.parse(event.data);
+      if (message.type === "reservation") reload();
+    };
+
+    return () => socket.close();
   }, [reload]);
 
   return (

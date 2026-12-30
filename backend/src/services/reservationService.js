@@ -2,6 +2,7 @@ const { randomInt } = require('node:crypto');
 const { prisma } = require('../db');
 const { today, addDays, toText } = require('../dates');
 const { HttpError } = require('../middleware/errors');
+const { notifyReservation } = require('../websocket');
 
 const MAX_DAYS_AHEAD = 30;
 const withNames = { user: { select: { name: true } }, box: { select: { name: true } } };
@@ -47,6 +48,7 @@ async function createReservation(user, { boxId, date }) {
             data: { userId: user.id, boxId, code, reservedOn: new Date(date) },
             include: withNames
         });
+        notifyReservation(reservation);
         return toResponse(reservation, user);
     } catch (error) {
         // P2002: já há uma reserva ativa para a caixa nesse dia (índice único)
@@ -73,6 +75,7 @@ async function cancelReservation(user, id) {
     }
 
     await prisma.reservation.update({ where: { id }, data: { status: 'cancelada' } });
+    notifyReservation({ ...reservation, status: 'cancelada' });
     return { ...reservation, status: 'cancelada' };
 }
 

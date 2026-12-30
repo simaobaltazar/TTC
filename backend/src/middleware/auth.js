@@ -1,6 +1,13 @@
 const jwt = require('jsonwebtoken');
 const { HttpError } = require('./errors');
 
+// Devolve { id, role } a partir do token, ou lança um erro se for inválido/expirado.
+// Também é usado pelo WebSocket.
+function verifyToken(token) {
+    const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    return { id: Number(payload.sub), role: payload.role };
+}
+
 function auth(req, res, next) {
     const [type, token] = (req.headers.authorization || '').split(' ');
     if (type !== 'Bearer' || !token) {
@@ -8,8 +15,7 @@ function auth(req, res, next) {
     }
 
     try {
-        const payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
-        req.user = { id: Number(payload.sub), role: payload.role };
+        req.user = verifyToken(token);
         next();
     } catch {
         next(new HttpError(401, 'Token inválido ou expirado'));
@@ -25,4 +31,4 @@ function requireRole(role) {
     };
 }
 
-module.exports = { auth, requireRole };
+module.exports = { auth, requireRole, verifyToken };

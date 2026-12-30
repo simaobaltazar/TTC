@@ -1,6 +1,7 @@
 const { prisma } = require('../db');
 const { today } = require('../dates');
 const { sendCommand } = require('../mqtt/client');
+const { notifyReservation } = require('../websocket');
 
 // Ciclo de vida de uma reserva:
 // agendada -> ativa (no próprio dia) -> entregue (o estafeta deixou a encomenda)
@@ -15,6 +16,12 @@ async function trySend(box, command) {
     }
 }
 
+// Muda o estado e avisa o browser do cliente (WebSocket)
+async function setStatus(reservation, status) {
+    await prisma.reservation.update({ where: { id: reservation.id }, data: { status } });
+    notifyReservation({ ...reservation, status });
+}
+
 // Diz à caixa qual o código válido e que cartões NFC a podem abrir
 function startCommand(code, nfcTag) {
     return `reserva_inicio:${JSON.stringify({ codigo: code, tags: nfcTag ? [nfcTag] : [] })}`;
@@ -27,7 +34,7 @@ async function expirePastDays() {
         include: { box: true }
     });
     for (const reservation of old) {
-        await prisma.reservation.update({ where: { id: reservation.id }, data: { status: 'expirada' } });
+        await setStatus(reservation, 'expirada');
         if (reservation.status === 'ativa') await trySend(reservation.box, 'reserva_fim');
     }
 }
@@ -43,7 +50,7 @@ async function startToday() {
         include: { box: true, user: true }
     });
     for (const reservation of ready) {
-        await prisma.reservation.update({ where: { id: reservation.id }, data: { status: 'ativa' } });
+        await setStatus(reservation, 'ativa');
         await trySend(reservation.box, startCommand(reservation.code, reservation.user.nfcTag));
     }
 }
@@ -56,9 +63,9 @@ async function runCycle() {
 // Eventos enviados pela caixa por MQTT
 async function onBoxEvent(box, reservation, message) {
     if (message === 'encomenda_entregue' && reservation.status === 'ativa') {
-        await prisma.reservation.update({ where: { id: reservation.id }, data: { status: 'entregue' } });
+        await setStatus(reservation, 'entregue');
     } else if (message === 'encomenda_levantada' && reservation.status === 'entregue') {
-        await prisma.reservation.update({ where: { id: reservation.id }, data: { status: 'concluida' } });
+        await setStatus(reservation, 'concluida');
         await trySend(box, 'reserva_fim');
     }
 }
