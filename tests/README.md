@@ -47,5 +47,5 @@ Com a API a correr, em `client/` (ver `client/README.md`):
 
 ## Evidências
 
-Guardar nesta pasta as capturas de ecrã do resultado do **Run collection**, da ligação WebSocket
-com as mensagens e do cliente no terminal.
+Guardar as capturas de ecrã em `tests/evidencias/`, com os nomes da tabela de testes do README principal
+(`01-postman.png`, `02-websocket.png`, `03-cliente.png`, ...).

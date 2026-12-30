@@ -1,293 +1,267 @@
-# TTC Correio
+# Projeto Aplicado: TTC Correio
 
-Caixa de correio inteligente para receber encomendas quando não está ninguém em casa.
+**Identificação do grupo:** Simão Baltazar (Nº 240001316), [NOME] (Nº [NÚMERO]), [NOME] (Nº [NÚMERO])  
+**Domínio:** Caixa de correio inteligente para encomendas
 
-## Problema
+**Problema:** quem não está em casa durante o dia perde entregas. O **TTC Correio** é uma caixa de correio com fechadura eletrónica (ESP32) que só abre para quem tem um código válido nesse dia. A cliente reserva a caixa para o dia da entrega, dá o código de 6 dígitos ao estafeta e, quando a encomenda é deixada, vê logo no painel que chegou. Depois abre a porta a partir do site ou com o cartão NFC.
 
-Quem não está em casa durante o dia perde entregas: a encomenda volta para trás ou fica à porta.
-O **TTC Correio** é uma caixa de correio com fechadura eletrónica, controlada por um ESP32, que só abre
-para quem tem um código válido nesse dia.
-
-1. A cliente reserva a caixa para o dia em que espera a encomenda e recebe um **código de 6 dígitos**.
-2. Dá o código ao estafeta, que o marca no teclado da caixa e deixa lá a encomenda.
-3. A caixa avisa a API (por MQTT) e a cliente vê logo no painel que a encomenda chegou (por WebSocket).
-4. Quando chega a casa, abre a porta a partir do site (ou com o cartão NFC) e levanta a encomenda.
-
-## Tipos de utilizador e funcionalidades
+## Utilizadores
 
 | Utilizador | O que pode fazer |
 | :--- | :--- |
-| **Visitante** | Criar conta e fazer login |
-| **Cliente** | Ver a sua reserva do dia (estado e código), reservar uma caixa num dia livre (até 30 dias), cancelar reservas agendadas, ver o histórico das suas reservas, abrir a porta da caixa durante a sua reserva e receber avisos em tempo real quando o estado da reserva muda |
-| **Admin** | Tudo o que a API permite: ver todas as reservas, listar utilizadores, ver o estado das caixas (online, porta, peso, encomenda) e os eventos e alertas, e abrir qualquer caixa. Faz estas tarefas através da API, por exemplo com o cliente de terminal ou o Postman; ainda não tem um painel na interface Web |
-| **Estafeta** | Não usa o sistema: só marca na caixa o código que a cliente lhe deu |
+| Visitante | Criar conta e fazer login |
+| Cliente | Ver a sua reserva do dia (estado e código), reservar um dia livre, cancelar reservas agendadas, ver as suas reservas e abrir a porta durante a reserva |
+| Admin | Ver todas as reservas, os utilizadores, o estado e os eventos das caixas, e abrir qualquer caixa (pela API, ainda sem painel na Web) |
+| Estafeta | Não usa o sistema, só marca na caixa o código que a cliente lhe deu |
 
-**Regras de negócio**
+**Regras de negócio:**
 
-- Uma caixa só pode ter **uma reserva por dia** (garantido por um índice único na base de dados).
-- Só se reserva **entre hoje e daqui a 30 dias**.
-- Só se cancelam reservas **agendadas**.
-- O ciclo de vida é automático: `agendada` → `ativa` (no próprio dia) → `entregue` (encomenda na caixa)
-  → `concluida` (levantada). Uma reserva cujo dia passou sem encomenda fica `expirada`.
-- Um cliente só vê e altera as suas reservas; só o dono vê o código de entrega.
-- Só se abre a porta com uma reserva `ativa` ou `entregue` nessa caixa.
+* Cada caixa só tem **uma reserva por dia**.
+* Só se reserva entre **hoje e daqui a 30 dias**.
+* Só se cancelam reservas **agendadas**.
+* O estado muda sozinho: `agendada` → `ativa` (no dia) → `entregue` (encomenda na caixa) → `concluida` (levantada). Se o dia passar sem encomenda fica `expirada`.
+* Um cliente só vê as suas reservas, e só o dono vê o código.
+* Só se abre a porta com uma reserva `ativa` ou `entregue` nessa caixa.
 
 ## Arquitetura
 
 ```
- ┌──────────────────┐   REST + WebSocket   ┌─────────────────────────┐   Prisma (ORM)   ┌──────────────┐
- │ Frontend (React) │ ───────────────────► │                         │ ───────────────► │  PostgreSQL  │
- │  localhost:5173  │ ◄─────── avisos ──── │      API (Express)      │                  │  porta 5433  │
- └──────────────────┘                      │     localhost:3000      │                  └──────────────┘
- ┌──────────────────┐   REST + WebSocket   │                         │
- │ Cliente terminal │ ───────────────────► │  rotas → services → BD  │
- │   (Node, CLI)    │ ◄─────── avisos ──── │  ciclo das reservas     │
- └──────────────────┘                      └────────────┬────────────┘
-                                                         │ MQTT (assíncrono)
-                                                ┌────────┴────────┐        MQTT       ┌──────────────┐
-                                                │    Mosquitto    │ ◄───────────────► │ Caixa (ESP32)│
-                                                │    porta 1883   │                   └──────────────┘
-                                                └─────────────────┘
+Frontend (React) ──REST + WebSocket──►                    ──Prisma──► PostgreSQL
+                                         API (Express)
+Cliente terminal ──REST + WebSocket──►                    ──MQTT────► Mosquitto ◄──MQTT──► Caixa (ESP32)
 ```
 
-| Componente | Pasta | Função |
+| Comunicação | Entre | Para quê |
 | :--- | :--- | :--- |
-| Interface Web | `frontend/` | Login, registo e painel do cliente |
-| API | `backend/` | Regras de negócio, autenticação, autorização e acesso aos dados |
-| Base de dados | `backend/prisma/` | PostgreSQL, com o schema, as migrações e o seed do Prisma |
-| Broker MQTT | `backend/mosquitto/` | Mosquitto, com utilizador e password |
-| Caixa | `firmware/` | ESP32 com teclado, LCD, leitor NFC, balança e fechadura |
-| Cliente independente | `client/` | Programa de terminal que usa a API (ver `client/README.md`) |
-| Testes | `tests/` | Coleção Postman e testes manuais (ver `tests/README.md`) |
+| REST | Frontend e cliente → API | Todas as operações (login, reservas, abrir porta) |
+| WebSocket | API → Frontend e cliente | Avisar em tempo real quando uma reserva muda de estado, por exemplo quando a encomenda é entregue |
+| MQTT (assíncrono) | API ↔ Caixa | A caixa envia o estado, os eventos e os alertas, e a API envia os comandos (abrir porta, código da reserva) |
 
-**Percurso de um pedido** (por exemplo, criar uma reserva):
+**Percurso de um pedido** (criar uma reserva):
 
 ```
-NewReservation.jsx (React) → api.js: POST /api/reservations com o token
-  → routes/reservations.js: middleware auth (lê o token) + validate (Zod)
-  → services/reservationService.js: regras (intervalo de datas, código aleatório)
-  → Prisma → tabela reservations (o índice único impede dois no mesmo dia)
-  → resposta 201 + aviso WebSocket ao dono e aos admins
+NewReservation.jsx → api.js (POST /api/reservations com o token)
+→ routes/reservations.js (auth + validação com Zod)
+→ services/reservationService.js (regras e código aleatório)
+→ Prisma → PostgreSQL
+→ resposta 201 + aviso por WebSocket
 ```
 
-**Comunicação**
+## Tecnologias e versões
 
-| Técnica | Entre | Para quê |
-| :--- | :--- | :--- |
-| REST/HTTP/JSON | interface, cliente ↔ API | Interface principal: todas as operações |
-| **WebSocket** | API → interface, cliente | A API avisa em tempo real quando uma reserva muda de estado (por exemplo, "encomenda entregue"), sem o cliente ter de perguntar sempre |
-| **MQTT** (assíncrono) | API ↔ caixa | A caixa envia o estado, os eventos e os alertas; a API envia comandos (abrir porta, código da reserva). Funciona mesmo com a caixa a ligar e desligar |
+| Parte | Tecnologias |
+| :--- | :--- |
+| Frontend | React 19, Vite 8, React Router 6.30, CSS simples |
+| API | Node.js v24.21.0, Express 5, Zod 3, jsonwebtoken 9, bcryptjs 3, express-rate-limit 8, ws 8, mqtt 5 |
+| Base de dados | PostgreSQL 16 (Docker) e Prisma 6 |
+| MQTT | Mosquitto 2 (Docker) |
+| Caixa | ESP32 (Arduino), com teclado, LCD, leitor NFC, balança e fechadura |
+| Cliente | Node.js (sem dependências) |
+| Testes | Postman |
 
-## Tecnologias
+## Instalação
 
-| Área | Tecnologia | Versão |
-| :--- | :--- | :--- |
-| Runtime | Node.js | 22.9 ou mais recente (testado com 24) |
-| API | Express | 5.3 |
-| ORM | Prisma | 6.19 |
-| Base de dados | PostgreSQL (Docker) | 16 |
-| Autenticação | jsonwebtoken (JWT) + bcryptjs | 9.0 / 3.0 |
-| Validação | Zod | 3.25 |
-| Limite de tentativas | express-rate-limit | 8.7 |
-| MQTT | Mosquitto (Docker) + mqtt.js | 2.0 / 5.18 |
-| WebSocket | ws | 8.23 |
-| Interface | React + React Router + Vite | 19.3 / 6.30 / 8.4 |
-| Caixa | ESP32 (Arduino): PubSubClient, MFRC522, HX711, Keypad, LiquidCrystal_I2C | — |
-| Testes | Postman | — |
+1. Clone o repositório:
 
-## Pré-requisitos
+   ```bash
+   git clone https://github.com/simaobaltazar/TTC.git
+   cd TTC
+   ```
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (para o PostgreSQL e o Mosquitto)
-- [Node.js](https://nodejs.org/) 22.9 ou mais recente
-- [Postman](https://www.postman.com/downloads/) (para os testes)
-- Opcional: a caixa (ESP32) e o Arduino IDE
+2. Instale as dependências e crie os ficheiros `.env` a partir dos exemplos:
 
-## Instalação e execução
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
 
-São precisos **3 terminais**: API, frontend e cliente.
+   cd ../frontend
+   npm install
+   cp .env.example .env
 
-### 1. API, base de dados e Mosquitto
+   cd ../client
+   cp .env.example .env
+   ```
 
-Dentro de `backend/`:
-
-1. Copiar o `.env.example` para `.env` e trocar a password nos dois sítios
-   (`POSTGRES_PASSWORD` e `DATABASE_URL`).
-2. Gerar um segredo e colá-lo no `JWT_SECRET` do `.env`:
+3. No `backend/.env`, troque a password nos dois sítios (`POSTGRES_PASSWORD` e `DATABASE_URL`) e cole no `JWT_SECRET` um segredo gerado com:
 
    ```bash
    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
    ```
 
-   É com ele que a API assina os tokens do login. Sem `JWT_SECRET`, `DATABASE_URL` e as variáveis
-   do MQTT, a API não arranca.
-3. Criar os dois utilizadores do Mosquitto (`caixa` e `api`). Cada comando pede uma password;
-   a do `api` vai para o `MQTT_PASSWORD` do `.env`:
+4. Crie os dois utilizadores do Mosquitto (cada comando pede uma password, e a do `api` vai para o `MQTT_PASSWORD` do `.env`):
 
    ```bash
+   cd backend
    docker compose run --rm mosquitto mosquitto_passwd -c /mosquitto/config/passwd caixa
    docker compose run --rm mosquitto mosquitto_passwd /mosquitto/config/passwd api
    ```
 
-   O ficheiro `mosquitto/passwd` não vai para o GitHub, e sem ele o Mosquitto não arranca.
-4. Arrancar a base de dados e o Mosquitto, instalar as dependências, aplicar as migrações
-   e correr o seed:
+   O `mosquitto/passwd` não vai para o GitHub, e sem ele o Mosquitto não arranca.
+
+## Ordem de arranque (BD → API → Frontend → Cliente)
+
+Cada passo num terminal próprio:
+
+1. **Base de dados e Mosquitto** (com o Docker Desktop aberto):
 
    ```bash
+   cd backend
    docker compose up -d
-   npm install
-   npx prisma migrate dev
+   npx prisma migrate deploy
    npm run db:seed
    ```
 
-5. Arrancar a API em `http://localhost:3000`:
+2. **API**:
 
    ```bash
+   cd backend
    npm start
    ```
 
-   Deve aparecer `API em http://localhost:3000 (WebSocket em /ws)` e `[MQTT] À escuta`.
+   Fica disponível em [http://localhost:3000](http://localhost:3000), com o WebSocket em `/ws`. Deve aparecer `[MQTT] À escuta`.
 
-### 2. Interface Web
+3. **Frontend**:
 
-Dentro de `frontend/`:
+   ```bash
+   cd frontend
+   npm run dev
+   ```
 
-```bash
-cp .env.example .env
-npm install
-npm run dev
-```
+   Abra [http://localhost:5173](http://localhost:5173). O Vite passa os pedidos `/api` e `/ws` à API, por isso não é preciso CORS.
 
-Abrir `http://localhost:5173`. O Vite reencaminha os pedidos `/api` e `/ws` para a API
-(o endereço está no `VITE_API_URL` do `.env`).
+4. **Cliente independente**:
 
-### 3. Cliente independente
+   ```bash
+   cd client
+   npm start
+   ```
 
-Dentro de `client/`:
+   Mais detalhes em [`client/README.md`](client/README.md).
 
-```bash
-cp .env.example .env
-npm start
-```
+5. **Caixa** (opcional): copiar o `firmware/caixa_correio/config.example.h` para `config.h`, preencher o Wi-Fi e o MQTT e carregar no ESP32. Sem a caixa funciona tudo menos abrir a porta (a API responde que a caixa está offline).
 
-Mais detalhes em [`client/README.md`](client/README.md).
-
-### 4. Caixa (opcional)
-
-Em `firmware/caixa_correio/`, copiar o `config.example.h` para `config.h`, preencher a rede Wi-Fi e o
-endereço e a password do utilizador `caixa` do Mosquitto, e carregar no ESP32 com o Arduino IDE.
-Sem a caixa, tudo funciona exceto abrir a porta (a API responde `503`, caixa offline).
-
-### Desligar
-
-`Ctrl + C` em cada terminal e `docker compose down` em `backend/`. Os dados ficam guardados no volume
-do PostgreSQL e continuam lá na próxima vez.
-
-## Dados de demonstração
-
-O `npm run db:seed` cria (e pode ser corrido mais do que uma vez):
+**Contas de demonstração** (criadas pelo seed):
 
 | Papel | Email | Password |
 | :--- | :--- | :--- |
-| admin | `admin@ttc.example` | `Admin123!` |
-| cliente | `ana@ttc.example` | `Cliente123!` |
-| cliente | `rui@ttc.example` | `Cliente123!` |
+| Admin | `admin@ttc.example` | `Admin123!` |
+| Cliente | `ana@ttc.example` | `Cliente123!` |
+| Cliente | `rui@ttc.example` | `Cliente123!` |
 
-E a caixa **Caixa 1** (tópico MQTT `caixacorreio/caixa1`). São credenciais só para testes locais.
+## Páginas
+
+| Página | Endereço | O que faz |
+| :--- | :--- | :--- |
+| Entrar | `/login` | Login, guarda o token e segue para o painel |
+| Criar conta | `/register` | Registo de um cliente novo, depois volta ao login |
+| Painel | `/` | A minha reserva (dia, estado, código e "Abrir porta"), nova reserva (caixa e dia livre) e a lista das minhas reservas com "Cancelar" nas agendadas. Atualiza-se sozinho por WebSocket |
+
+Sem login, qualquer endereço leva ao `/login`. O botão "Sair" apaga o token.
+
+## Organização do código
+
+```
+backend/
+├── server.js            ← arranca a API, o MQTT, o ciclo e o WebSocket
+├── prisma/              ← schema, migrações e seed
+└── src/
+    ├── routes/          ← rotas da API
+    ├── services/        ← regras de negócio e acesso aos dados (Prisma)
+    ├── middleware/      ← auth (token e papéis), validação e erros
+    ├── schemas/         ← validação com Zod
+    ├── mqtt/            ← ligação ao Mosquitto e mensagens da caixa
+    ├── websocket.js     ← avisos em tempo real
+    └── scheduler.js     ← corre o ciclo das reservas a cada minuto
+
+frontend/src/
+├── api.js               ← todas as chamadas à API
+├── session.js           ← guardar e apagar o token
+├── App.jsx              ← rotas e login
+├── utils.js             ← datas e estados
+├── pages/               ← Login, Registo e Painel
+└── components/          ← peças reutilizáveis tipo Lego
+
+client/                  ← programa de terminal (api.js + index.js)
+firmware/                ← código da caixa
+tests/                   ← coleção Postman e evidências
+```
+
+| Componente | Função |
+| :--- | :--- |
+| `Header` | Barra vermelha com o emblema, o nome e o botão "Sair" |
+| `FormField` | Campo de formulário com `<label>` e mensagem de erro |
+| `MyReservation` | A reserva em curso, com o código e o botão "Abrir porta" |
+| `NewReservation` | Escolher a caixa e um dia livre |
+| `ReservationList` | Tabela das reservas, com o botão "Cancelar" |
 
 ## API
 
-A documentação completa (endpoints, parâmetros, respostas, erros, autenticação, WebSocket e MQTT)
-está em **[`API.md`](API.md)**.
+A documentação completa está em **[`API.md`](API.md)** (endpoints, parâmetros, respostas, erros, autenticação, WebSocket e MQTT).
 
 | Método | Rota | Acesso |
 | :--- | :--- | :--- |
-| POST | `/api/auth/register`, `/api/auth/login` | público |
-| GET | `/api/auth/me` | autenticado |
-| GET | `/api/boxes`, `/api/boxes/:id/busy-days` | autenticado |
-| POST | `/api/boxes/:id/open` | autenticado (com reserva em curso) |
-| GET | `/api/boxes/:id`, `/api/boxes/:id/events` | admin |
-| GET, POST | `/api/reservations` | autenticado |
-| GET | `/api/reservations/:id` | autenticado (dono ou admin) |
-| POST | `/api/reservations/:id/cancel` | autenticado (dono ou admin) |
-| GET | `/api/users` | admin |
-| WS | `/ws?token=<JWT>` | autenticado |
+| POST | `/api/auth/register`, `/api/auth/login` | Público |
+| GET | `/api/auth/me` | Autenticado |
+| GET | `/api/boxes`, `/api/boxes/:id/busy-days` | Autenticado |
+| POST | `/api/boxes/:id/open` | Autenticado, com reserva em curso |
+| GET | `/api/boxes/:id`, `/api/boxes/:id/events` | Admin |
+| GET, POST | `/api/reservations` | Autenticado |
+| GET | `/api/reservations/:id` | Dono ou admin |
+| POST | `/api/reservations/:id/cancel` | Dono ou admin |
+| GET | `/api/users` | Admin |
+| WS | `/ws?token=<JWT>` | Autenticado |
 
 ## Modelo de dados
 
-```
-users 1 ──── * reservations * ──── 1 boxes
-                     │ 1                │ 1
-                     │                  │
-                     * ── events ── *───┘
-```
-
-| Entidade | Atributos principais | Restrições |
+| Tabela | Campos principais | Relações e restrições |
 | :--- | :--- | :--- |
-| **users** | `id`, `name`, `email`, `password_hash`, `role` (`cliente`/`admin`), `nfc_tag`, `created_at` | `email` e `nfc_tag` únicos |
-| **boxes** | `id`, `name`, `mqtt_topic`, `online`, `weight`, `door_open`, `has_parcel`, `last_seen_at` | `mqtt_topic` único |
-| **reservations** | `id`, `user_id`, `box_id`, `code`, `reserved_on`, `status`, `created_at` | uma reserva em curso (`agendada`, `ativa`, `entregue`) por caixa e por dia (índice único parcial); não se apaga um utilizador ou uma caixa com reservas |
-| **events** | `id`, `box_id`, `reservation_id`, `type` (`evento`/`alerta`), `message`, `created_at` | se a reserva for apagada, o evento fica sem reserva |
-
-O schema está em `backend/prisma/schema.prisma` e as alterações em `backend/prisma/migrations/`.
+| `users` | nome, email, password (hash), papel (`cliente`/`admin`), tag NFC | Email e tag únicos. Tem várias reservas |
+| `boxes` | nome, tópico MQTT, online, peso, porta aberta, tem encomenda | Tópico único. Tem várias reservas e eventos |
+| `reservations` | utilizador, caixa, código, dia, estado | Uma reserva em curso por caixa e por dia (índice único). Não se apaga um utilizador ou caixa com reservas |
+| `events` | caixa, reserva, tipo (`evento`/`alerta`), mensagem | Guarda o que a caixa envia por MQTT |
 
 ## Segurança
 
-- **Autenticação:** login com email e password; as passwords são guardadas com **bcrypt**. A API devolve
-  um **JWT** assinado com o `JWT_SECRET` (HS256), válido durante 1 hora.
-- **Autorização no backend:** o middleware `auth` lê o token em cada pedido e `requireRole('admin')`
-  protege as rotas de admin. O id e o papel vêm sempre do token, nunca do corpo do pedido.
-- **Propriedade dos dados:** as consultas de reservas filtram pelo dono; pedir a reserva de outro cliente
-  devolve `404`. Só o dono vê o código de entrega.
-- **Validação:** todos os dados recebidos são validados com **Zod** (formato, obrigatoriedade, limites);
-  campos a mais são recusados (por exemplo, não é possível registar-se como admin).
-- **Dados sensíveis:** a `password_hash` nunca sai da base de dados (o Prisma esconde-a por defeito);
-  os erros 500 respondem só `Erro inesperado`, sem detalhes internos.
-- **Login:** a mesma mensagem para email ou password errados (não revela se o email existe) e no máximo
-  10 tentativas falhadas em 15 minutos.
-- **Outros:** corpo dos pedidos limitado a 10 kB; MQTT com utilizador e password; segredos só no `.env`
-  (que não vai para o GitHub), com um `.env.example` sem valores reais.
+* As passwords são guardadas com **bcrypt** e nunca saem da base de dados.
+* O login devolve um **JWT** que dura 1 hora. O papel e o id vêm do token, nunca do pedido.
+* As rotas de admin estão protegidas com `requireRole('admin')`.
+* Um cliente só vê as suas reservas (as dos outros dão `404`).
+* Todos os dados são validados com **Zod**, e campos a mais são recusados (não dá para se registar como admin).
+* A mesma mensagem para email ou password errados, e no máximo 10 tentativas falhadas em 15 minutos.
+* Os erros 500 não mostram detalhes internos.
+* O MQTT tem utilizador e password, e os segredos ficam só no `.env`.
 
 ## Testes
 
-A coleção Postman `tests/TTC API.postman_collection.json` tem 32 pedidos e 41 verificações: fluxos de
-sucesso, dados inválidos, autenticação, autorização e acesso a dados de outro cliente.
+Coleção Postman `tests/TTC API.postman_collection.json` (32 pedidos): no Postman, **Import** e depois **Run collection**, com a API a correr. O WebSocket e o cliente testam-se à mão, com os passos em [`tests/README.md`](tests/README.md). As capturas de ecrã estão em `tests/evidencias/`.
 
-1. Arrancar a API com o seed aplicado.
-2. No Postman: **Import** → a coleção → **Run collection**.
-
-O WebSocket e o cliente independente são testados à mão, com os passos e os resultados esperados
-em [`tests/README.md`](tests/README.md), onde estão também as evidências.
+| Teste | Evidência |
+| :--- | :--- |
+| Coleção Postman (autenticação, reservas e autorização) | `01-postman.png` |
+| WebSocket recebe os avisos de reservar e cancelar | `02-websocket.png` |
+| Cliente de terminal: login, reservar, aviso e cancelar | `03-cliente.png` |
+| Cliente de terminal com a API desligada | `04-cliente-api-desligada.png` |
+| Painel do cliente no site | `05-painel.png` |
+| Painel atualiza sozinho quando a reserva muda | `06-painel-tempo-real.png` |
 
 ## Limitações conhecidas
 
-- O admin ainda não tem painel na interface Web; usa a API diretamente.
-- Uma encomenda por levantar mantém a caixa ocupada: a reserva seguinte nessa caixa não passa a ativa
-  enquanto a anterior estiver `entregue`.
-- Se a API reiniciar, o painel só volta a receber avisos em tempo real depois de atualizar a página.
-- O token vai no endereço do WebSocket (`?token=`), porque o browser não permite cabeçalhos nessa ligação.
-- O token expira ao fim de 1 hora e não há renovação automática: é preciso voltar a fazer login.
+* O admin ainda não tem painel na Web, usa a API diretamente.
+* Uma encomenda por levantar deixa a caixa ocupada, e a reserva seguinte nessa caixa não fica ativa até ser levantada.
+* Se a API reiniciar, o painel só volta a receber avisos depois de atualizar a página.
+* O token expira ao fim de 1 hora e é preciso voltar a fazer login.
 
-## Grupo
+## Distribuição do trabalho
 
-| Nome | Número | Trabalho |
-| :--- | :--- | :--- |
-| Simão Baltazar | [NÚMERO] | [O QUE FEZ] |
-| [NOME] | [NÚMERO] | [O QUE FEZ] |
-| [NOME] | [NÚMERO] | [O QUE FEZ] |
-
-## Utilização de ferramentas de IA
-
-Foi utilizado o **Claude** (Anthropic), através do Claude Code, como assistente de programação.
-
-| Finalidade | Contributo |
+| Elemento | Trabalho |
 | :--- | :--- |
-| Interface Web | Proposta de layouts, páginas de login, registo e painel do cliente em React |
-| Revisão e simplificação | Revisão da API, passagem de todas as consultas para o Prisma e simplificação do ciclo das reservas e do cliente MQTT |
-| WebSockets | Avisos em tempo real das mudanças de estado das reservas |
-| Cliente independente | Programa de terminal em Node |
-| Testes | Coleção Postman e passos dos testes manuais |
-| Documentação | `API.md` e este README |
+| Simão Baltazar | [O QUE FEZ] |
+| [NOME] | [O QUE FEZ] |
+| [NOME] | [O QUE FEZ] |
 
-O grupo definiu o problema, os requisitos e o desenho da solução, decidiu o que aceitar ou alterar nas
-sugestões, e reviu e testou todo o código e documentação entregues. O grupo assume a responsabilidade
-por todo o trabalho e consegue explicá-lo.
+## Utilização de IA
+
+* **Ferramenta:** Claude
+* **Finalidade:** Planeamento, revisão e simplificação do código, explicação dos conceitos e ajuda na documentação.
+* **Partes geradas:** As páginas do frontend (login, registo e painel), os WebSockets, o cliente de terminal, a coleção Postman, o `API.md` e este README foram gerados com ajuda da IA, e depois revistos, adaptados e testados por nós. A passagem de todas as consultas para o Prisma e a simplificação do ciclo das reservas também foram feitas com ajuda da IA.
