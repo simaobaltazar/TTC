@@ -110,7 +110,7 @@ Várias rotas devolvem reservas neste formato:
 | Campo | Descrição |
 | :--- | :--- |
 | `status` | `agendada`, `ativa`, `entregue`, `concluida`, `expirada` ou `cancelada` |
-| `code` | código de 6 dígitos para o estafeta abrir a caixa; só o dono o recebe, os outros recebem `null` |
+| `code` | código de 6 dígitos para o cliente abrir a caixa no teclado; só o dono o recebe, os outros recebem `null` |
 
 **Ciclo de vida** (feito automaticamente pela API):
 
@@ -263,7 +263,7 @@ curl -X POST http://localhost:3000/api/reservations \
   -d '{"boxId":1,"date":"2027-01-09"}'
 ```
 
-**201** — objeto reserva com `status: "agendada"` e o `code` para o estafeta.
+**201** — objeto reserva com `status: "agendada"` e o `code` para abrir a caixa.
 
 **Erros:** `400` dados inválidos ou dia fora do intervalo · `404` caixa não encontrada · `409` a caixa já está reservada nesse dia
 

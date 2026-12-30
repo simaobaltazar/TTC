@@ -40,7 +40,7 @@ Com a API a correr, em `client/` (ver `client/README.md`):
 | `npm start`, login com `ana@ttc.example` e uma password errada | `Erro: email ou password incorretos` e volta a pedir o login |
 | Login com `ana@ttc.example` / `Cliente123!` | `Olá, Ana Silva (cliente).` e `(ligado aos avisos em tempo real)` |
 | Opção `1` | lista só as reservas da Ana |
-| Opção `2` e escolher um dia | `[aviso] A reserva #… passou a: Agendada` e o código para o estafeta |
+| Opção `2` e escolher um dia | `[aviso] A reserva #… passou a: Agendada` e o código para abrir a caixa |
 | Opção `3` e escolher a reserva | `[aviso] … passou a: Cancelada` e `Reserva cancelada.` |
 | Opção `0` | o programa termina |
 | Desligar a API e voltar a correr `npm start` | `Não foi possível contactar a API em … Está a correr?` |

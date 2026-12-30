@@ -98,7 +98,7 @@ async function newReservation() {
     if (!date) return;
 
     const created = await api.createReservation(box.id, date);
-    console.log(`Reserva feita para ${formatDate(created.date)}. Código para o estafeta: ${created.code}`);
+    console.log(`Reserva feita para ${formatDate(created.date)}. Código para abrir a caixa: ${created.code}`);
 }
 
 async function cancelReservation() {
