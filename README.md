@@ -1,9 +1,13 @@
 # Projeto Aplicado: TTC Correio
 
-**Identificação do grupo:** Simão Baltazar (Nº 240001316), [NOME] (Nº [NÚMERO]), [NOME] (Nº [NÚMERO])  
+**Identificação do grupo:** Simão Baltazar (Nº 240001316), Miguel Duarte (Nº 240000645), Ryhana Rodrigues(Nº 240001442)  
 **Domínio:** Caixa de correio inteligente para encomendas
 
-**Problema:** quem não está em casa durante o dia perde entregas. O **TTC Correio** é uma caixa de correio com fechadura eletrónica (ESP32) que só abre para quem tem um código válido nesse dia. A cliente reserva a caixa para o dia da entrega, dá o código de 6 dígitos ao estafeta e, quando a encomenda é deixada, vê logo no painel que chegou. Depois abre a porta a partir do site ou com o cartão NFC.
+**Problema:** Quem passa o dia fora de casa perde muitas vezes as entregas. O TTC Correio resolve este problema com uma caixa de correio inteligente, que recebe a encomenda e a guarda em segurança.
+
+O cliente reserva a caixa no site para o dia da entrega e recebe um código de 6 dígitos. O estafeta deixa a encomenda pela abertura de cima, sem precisar de código. A caixa deteta o peso e o site avisa logo que a encomenda chegou.
+
+Para a levantar, o cliente abre a porta com o código, com o cartão NFC ou pelo site.
 
 ## Utilizadores
 
@@ -149,52 +153,6 @@ Cada passo num terminal próprio:
 | Cliente | `ana@ttc.example` | `Cliente123!` |
 | Cliente | `rui@ttc.example` | `Cliente123!` |
 
-## Páginas
-
-| Página | Endereço | O que faz |
-| :--- | :--- | :--- |
-| Entrar | `/login` | Login, guarda o token e segue para o painel |
-| Criar conta | `/register` | Registo de um cliente novo, depois volta ao login |
-| Painel | `/` | A minha reserva (dia, estado, código e "Abrir porta"), nova reserva (caixa e dia livre) e a lista das minhas reservas com "Cancelar" nas agendadas. Atualiza-se sozinho por WebSocket |
-
-Sem login, qualquer endereço leva ao `/login`. O botão "Sair" apaga o token.
-
-## Organização do código
-
-```
-backend/
-├── server.js            ← arranca a API, o MQTT, o ciclo e o WebSocket
-├── prisma/              ← schema, migrações e seed
-└── src/
-    ├── routes/          ← rotas da API
-    ├── services/        ← regras de negócio e acesso aos dados (Prisma)
-    ├── middleware/      ← auth (token e papéis), validação e erros
-    ├── schemas/         ← validação com Zod
-    ├── mqtt/            ← ligação ao Mosquitto e mensagens da caixa
-    ├── websocket.js     ← avisos em tempo real
-    └── scheduler.js     ← corre o ciclo das reservas a cada minuto
-
-frontend/src/
-├── api.js               ← todas as chamadas à API
-├── session.js           ← guardar e apagar o token
-├── App.jsx              ← rotas e login
-├── utils.js             ← datas e estados
-├── pages/               ← Login, Registo e Painel
-└── components/          ← peças reutilizáveis tipo Lego
-
-client/                  ← programa de terminal (api.js + index.js)
-firmware/                ← código da caixa
-tests/                   ← coleção Postman e evidências
-```
-
-| Componente | Função |
-| :--- | :--- |
-| `Header` | Barra vermelha com o emblema, o nome e o botão "Sair" |
-| `FormField` | Campo de formulário com `<label>` e mensagem de erro |
-| `MyReservation` | A reserva em curso, com o código e o botão "Abrir porta" |
-| `NewReservation` | Escolher a caixa e um dia livre |
-| `ReservationList` | Tabela das reservas, com o botão "Cancelar" |
-
 ## API
 
 A documentação completa está em **[`API.md`](API.md)** (endpoints, parâmetros, respostas, erros, autenticação, WebSocket e MQTT).
@@ -236,32 +194,13 @@ A documentação completa está em **[`API.md`](API.md)** (endpoints, parâmetro
 
 Coleção Postman `tests/TTC API.postman_collection.json` (32 pedidos): no Postman, **Import** e depois **Run collection**, com a API a correr. O WebSocket e o cliente testam-se à mão, com os passos em [`tests/README.md`](tests/README.md). As capturas de ecrã estão em `tests/evidencias/`.
 
-| Teste | Evidência |
-| :--- | :--- |
-| Coleção Postman (autenticação, reservas e autorização) | `01-postman.png` |
-| WebSocket recebe os avisos de reservar e cancelar | `02-websocket.png` |
-| Cliente de terminal: login, reservar, aviso e cancelar | `03-cliente.png` |
-| Cliente de terminal com a API desligada | `04-cliente-api-desligada.png` |
-| Painel do cliente no site | `05-painel.png` |
-| Painel atualiza sozinho quando a reserva muda | `06-painel-tempo-real.png` |
-
 ## Limitações conhecidas
 
-* O admin ainda não tem painel na Web, usa a API diretamente.
-* Uma encomenda por levantar deixa a caixa ocupada, e a reserva seguinte nessa caixa não fica ativa até ser levantada.
 * Se a API reiniciar, o painel só volta a receber avisos depois de atualizar a página.
 * O token expira ao fim de 1 hora e é preciso voltar a fazer login.
-
-## Distribuição do trabalho
-
-| Elemento | Trabalho |
-| :--- | :--- |
-| Simão Baltazar | [O QUE FEZ] |
-| [NOME] | [O QUE FEZ] |
-| [NOME] | [O QUE FEZ] |
 
 ## Utilização de IA
 
 * **Ferramenta:** Claude
-* **Finalidade:** Planeamento, revisão e simplificação do código, explicação dos conceitos e ajuda na documentação.
-* **Partes geradas:** As páginas do frontend (login, registo e painel), os WebSockets, o cliente de terminal, a coleção Postman, o `API.md` e este README foram gerados com ajuda da IA, e depois revistos, adaptados e testados por nós. A passagem de todas as consultas para o Prisma e a simplificação do ciclo das reservas também foram feitas com ajuda da IA.
+* **Finalidade:** Planeamento, revisão do código, explicação dos conceitos e ajuda na documentação.
+
