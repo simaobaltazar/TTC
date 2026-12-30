@@ -61,7 +61,7 @@ Todos os erros têm o mesmo formato:
 | `401` | sem token, token inválido ou expirado, ou login errado |
 | `403` | sem permissão (rota só de admin, ou abrir uma caixa sem reserva em curso) |
 | `404` | recurso não existe (ou pertence a outro cliente) e rota inexistente |
-| `409` | conflito: email já registado, caixa já reservada nesse dia, reserva que já não está agendada |
+| `409` | conflito: email já registado, tag de outro cliente, caixa já reservada nesse dia, reserva que já não está agendada |
 | `429` | demasiadas tentativas de login falhadas (10 em 15 minutos) |
 | `503` | caixa offline ou API sem ligação ao servidor MQTT |
 | `500` | erro inesperado (a resposta diz só `"Erro inesperado"`, sem detalhes internos) |
@@ -87,6 +87,7 @@ Todos os erros têm o mesmo formato:
 | GET | `/api/reservations/:id` | autenticado | Ver uma reserva |
 | POST | `/api/reservations/:id/cancel` | autenticado | Cancelar uma reserva |
 | GET | `/api/users` | admin | Listar utilizadores |
+| PUT | `/api/users/:id/nfc-tag` | admin | Associar uma tag NFC a um cliente |
 
 O `:id` tem de ser um número inteiro positivo; caso contrário a resposta é `400`.
 
@@ -284,12 +285,26 @@ Cancela uma reserva **agendada**.
 ### GET `/api/users` — admin
 
 ```json
-[{ "id": 2, "name": "Ana Silva", "email": "ana@ttc.example", "role": "cliente", "reservations": 3 }]
+[{ "id": 2, "name": "Ana Silva", "email": "ana@ttc.example", "role": "cliente", "nfcTag": "04A25F1C", "reservations": 3 }]
 ```
 
 `reservations` é o número de reservas do utilizador. Nunca são devolvidas passwords.
 
 **Erros:** `403`
+
+### PUT `/api/users/:id/nfc-tag` — admin
+
+Associa uma tag NFC a um utilizador (substitui a que ele tinha).
+
+**Corpo:** `nfcTag` (obrigatório), 8 ou 14 caracteres, algarismos e letras de A a F. As minúsculas são convertidas em maiúsculas.
+
+```json
+{ "nfcTag": "93B7E20A" }
+```
+
+**200** — o utilizador, no mesmo formato do registo.
+
+**Erros:** `400` tag inválida · `403` · `404` utilizador não encontrado · `409` a tag já é de outro cliente
 
 ---
 

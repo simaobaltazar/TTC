@@ -29,7 +29,7 @@ function App() {
         <Route
           path="/"
           element={
-            user ? <DashboardPage onUnauthorized={handleLogout} /> : <Navigate to="/login" replace />
+            user ? <DashboardPage user={user} onUnauthorized={handleLogout} /> : <Navigate to="/login" replace />
           }
         />
         <Route

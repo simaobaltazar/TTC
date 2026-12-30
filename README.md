@@ -168,6 +168,7 @@ A documentação completa está em **[`API.md`](API.md)** (endpoints, parâmetro
 | GET | `/api/reservations/:id` | Dono ou admin |
 | POST | `/api/reservations/:id/cancel` | Dono ou admin |
 | GET | `/api/users` | Admin |
+| PUT | `/api/users/:id/nfc-tag` | Admin |
 | WS | `/ws?token=<JWT>` | Autenticado |
 
 ## Modelo de dados

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { listReservations } from "../api";
 import { today } from "../utils";
 import { getToken } from "../session";
+import ClientTags from "../components/ClientTags";
 import MyReservation from "../components/MyReservation";
 import NewReservation from "../components/NewReservation";
 import ReservationList from "../components/ReservationList";
@@ -17,7 +18,7 @@ function pickCurrent(reservations) {
   return next[0] || null;
 }
 
-function DashboardPage({ onUnauthorized }) {
+function DashboardPage({ user, onUnauthorized }) {
   const [reservations, setReservations] = useState([]);
   const [status, setStatus] = useState("loading");
   const [loadError, setLoadError] = useState("");
@@ -75,7 +76,11 @@ function DashboardPage({ onUnauthorized }) {
 
       {status === "ready" && (
         <>
-          <MyReservation reservation={pickCurrent(reservations)} onError={handleError} />
+          {user.role === "admin" ? (
+            <ClientTags onError={handleError} />
+          ) : (
+            <MyReservation reservation={pickCurrent(reservations)} onError={handleError} />
+          )}
           <NewReservation reservations={reservations} onCreated={reload} onError={handleError} />
           <ReservationList reservations={reservations} onChanged={reload} onError={handleError} />
         </>

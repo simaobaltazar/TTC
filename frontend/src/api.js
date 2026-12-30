@@ -47,6 +47,15 @@ export function register(data) {
   return request("/api/auth/register", { method: "POST", body: data });
 }
 
+// ---------- Utilizadores (admin) ----------
+export function listUsers(signal) {
+  return request("/api/users", { signal });
+}
+
+export function saveNfcTag(userId, nfcTag) {
+  return request(`/api/users/${userId}/nfc-tag`, { method: "PUT", body: { nfcTag } });
+}
+
 // ---------- Caixas ----------
 export function listBoxes(signal) {
   return request("/api/boxes", { signal });
