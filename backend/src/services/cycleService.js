@@ -60,11 +60,32 @@ async function runCycle() {
     await startToday();
 }
 
+// A porta foi aberta (código, NFC ou app) depois de a encomenda chegar?
+async function openedAfterDelivery(reservation) {
+    const delivered = await prisma.event.findFirst({
+        where: { reservationId: reservation.id, message: 'encomenda_entregue' },
+        orderBy: { createdAt: 'desc' }
+    });
+    if (!delivered) return false;
+
+    const opening = await prisma.event.findFirst({
+        where: {
+            reservationId: reservation.id,
+            type: 'evento',
+            message: { startsWith: 'abertura:' },
+            createdAt: { gt: delivered.createdAt }
+        }
+    });
+    return opening !== null;
+}
+
 // Eventos enviados pela caixa por MQTT
 async function onBoxEvent(box, reservation, message) {
     if (message === 'encomenda_entregue' && reservation.status === 'ativa') {
         await setStatus(reservation, 'entregue');
     } else if (message === 'encomenda_levantada' && reservation.status === 'entregue') {
+        // Sem abertura, o peso desceu mas ninguém levantou a encomenda: fica entregue
+        if (!(await openedAfterDelivery(reservation))) return;
         await setStatus(reservation, 'concluida');
         await trySend(box, 'reserva_fim');
     }
