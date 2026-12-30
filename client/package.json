@@ -1,0 +1,13 @@
+{
+  "name": "ttc-cliente",
+  "version": "1.0.0",
+  "description": "Cliente de terminal independente para a API TTC Correio",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.js"
+  }
+}
