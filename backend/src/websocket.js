@@ -6,7 +6,7 @@ const { verifyToken } = require('./middleware/auth');
 
 let wss;
 
-// O browser liga-se a ws://<host>/ws?token=<JWT>
+
 function startWebSocket(server) {
     wss = new WebSocketServer({ server, path: '/ws' });
 
@@ -20,7 +20,6 @@ function startWebSocket(server) {
     });
 }
 
-// Avisa o dono da reserva e os admins de que a reserva mudou de estado
 function notifyReservation(reservation) {
     if (!wss) return;
     const message = JSON.stringify({ type: 'reservation', id: reservation.id, status: reservation.status });

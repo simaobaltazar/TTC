@@ -11,7 +11,6 @@ function NewReservation({ reservations, onCreated, onError }) {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
-  // Caixas: só uma vez
   useEffect(() => {
     const controller = new AbortController();
     listBoxes(controller.signal)
@@ -27,7 +26,7 @@ function NewReservation({ reservations, onCreated, onError }) {
     return () => controller.abort();
   }, [onError]);
 
-  // Dias livres: sempre que muda a caixa ou as reservas
+  // Dias livres
   useEffect(() => {
     if (!boxId) return;
     const controller = new AbortController();

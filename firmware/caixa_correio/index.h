@@ -20,7 +20,7 @@ const char MAIN_page[] PROGMEM = R"=====(
 <h2>Manutenção</h2>
 <button onclick="enviar('/registartag')">Registar última tag lida</button>
 <form method="POST" action="/codigo">
-  Novo código: <input name="codigo" pattern="[0-9]{4,8}" maxlength="8" required>
+  Novo código: <input name="codigo" pattern="[0-9]{4,8}" maxlength="20" required>
   <button>Guardar</button>
 </form>
 

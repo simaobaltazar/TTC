@@ -10,7 +10,6 @@ function ClientTags({ onError }) {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
-  // Clientes: só uma vez
   useEffect(() => {
     const controller = new AbortController();
     listUsers(controller.signal)

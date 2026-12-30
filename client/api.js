@@ -1,5 +1,3 @@
-// Pedidos à API REST. Não reutiliza nada do frontend: só usa a API documentada.
-
 export const API_URL = process.env.API_URL || 'http://localhost:3000';
 
 export class ApiError extends Error {

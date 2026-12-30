@@ -1,4 +1,4 @@
--- Clientes (sem o admin)
+-- Clientes(sem o admin)
 SELECT id, name, email
 FROM users
 WHERE role = 'cliente'

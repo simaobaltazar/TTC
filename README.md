@@ -1,6 +1,7 @@
 # Projeto Aplicado: TTC Correio
 
-**Identificação do grupo:** Simão Baltazar (Nº 240001316), Miguel Duarte (Nº 240000645), Ryhana Rodrigues(Nº 240001442)  
+**Identificação do grupo:** Simão Baltazar (Nº 240001316), Miguel Duarte (Nº 240000645)
+  
 **Domínio:** Caixa de correio inteligente para encomendas
 
 **Problema:** Quem passa o dia fora de casa perde muitas vezes as entregas. O TTC Correio resolve este problema com uma caixa de correio inteligente, que recebe a encomenda e a guarda em segurança.

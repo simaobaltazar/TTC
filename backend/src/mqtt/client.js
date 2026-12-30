@@ -2,7 +2,6 @@ const mqtt = require('mqtt');
 const { prisma } = require('../db');
 const { HttpError } = require('../middleware/errors');
 
-// caixacorreio/<caixa>/online, /estado, /evento e /alerta
 const TOPICS = ['online', 'estado', 'evento', 'alerta'].map((kind) => `caixacorreio/+/${kind}`);
 
 let client;
@@ -15,10 +14,9 @@ function connectMqtt(handleMessage) {
     client = mqtt.connect(process.env.MQTT_URL, {
         username: process.env.MQTT_USER,
         password: process.env.MQTT_PASSWORD,
-        reconnectPeriod: 5000 // tenta voltar a ligar a cada 5 s
+        reconnectPeriod: 5000 
     });
 
-    // Ao ligar: as caixas que estiverem online voltam a dizê-lo (mensagem retida)
     client.on('connect', async () => {
         try {
             await markAllOffline();

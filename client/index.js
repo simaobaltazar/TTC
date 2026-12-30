@@ -1,4 +1,3 @@
-// Cliente independente da API TTC Correio (programa de terminal).
 // Usa a API REST para consultar e alterar reservas e o WebSocket para receber avisos em tempo real.
 
 import readline from 'node:readline/promises';
@@ -17,9 +16,8 @@ const STATUS = {
 
 let socket = null;
 let exiting = false;
-let isAdmin = false; // o admin vê as reservas de todos, por isso mostramos o cliente
+let isAdmin = false; 
 
-// '2027-01-01' -> '01/01/2027'
 function formatDate(date) {
     const [year, month, day] = date.split('-');
     return `${day}/${month}/${year}`;
@@ -35,7 +33,6 @@ function addDays(date, days) {
     return result.toISOString().slice(0, 10);
 }
 
-// Mostra uma lista numerada e devolve o item escolhido (ou null)
 async function choose(items, label) {
     items.forEach((item, index) => console.log(`  ${index + 1}) ${label(item)}`));
     const answer = await rl.question('Número (Enter para voltar): ');
@@ -43,7 +40,7 @@ async function choose(items, label) {
     return item || null;
 }
 
-// ---------- WebSocket: avisos em tempo real ----------
+// ---------- WebSocket ----------
 
 function connectWebSocket() {
     const wsUrl = api.API_URL.replace(/^http/, 'ws') + `/ws?token=${api.getToken()}`;
@@ -137,7 +134,7 @@ async function doLogin() {
             return;
         } catch (error) {
             console.log(`Erro: ${error.status === 401 ? 'email ou password incorretos' : error.message}\n`);
-            if (error.status === 0) process.exit(1); // API em baixo: não vale a pena insistir
+            if (error.status === 0) process.exit(1); 
         }
     }
 }

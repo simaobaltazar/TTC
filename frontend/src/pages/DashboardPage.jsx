@@ -8,7 +8,6 @@ import NewReservation from "../components/NewReservation";
 import ParcelStatus from "../components/ParcelStatus";
 import ReservationList from "../components/ReservationList";
 
-// A reserva em curso; se não houver, a próxima agendada
 function pickCurrent(reservations) {
   const running = reservations.find((r) => r.status === "ativa" || r.status === "entregue");
   if (running) return running;
@@ -24,7 +23,6 @@ function DashboardPage({ user, onUnauthorized }) {
   const [status, setStatus] = useState("loading");
   const [loadError, setLoadError] = useState("");
 
-  // Um 401 quer dizer que o token expirou: volta ao login
   const handleError = useCallback(
     (error) => {
       if (error.status === 401) onUnauthorized();
@@ -33,7 +31,6 @@ function DashboardPage({ user, onUnauthorized }) {
     [onUnauthorized],
   );
 
-  // Carrega as reservas ao abrir a página e depois de cada ação
   const reload = useCallback(async () => {
     try {
       setReservations(await listReservations());
@@ -48,8 +45,7 @@ function DashboardPage({ user, onUnauthorized }) {
     reload();
   }, [reload]);
 
-  // WebSocket: a API avisa quando uma reserva muda de estado
-  // (por exemplo, a caixa diz que a encomenda foi entregue) e a lista é recarregada
+  // WebSocket
   useEffect(() => {
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
     const socket = new WebSocket(`${protocol}://${window.location.host}/ws?token=${getToken()}`);

@@ -47,7 +47,7 @@ export function register(data) {
   return request("/api/auth/register", { method: "POST", body: data });
 }
 
-// ---------- Utilizadores (admin) ----------
+// ---------- Utilizadores(admin) --------
 export function listUsers(signal) {
   return request("/api/users", { signal });
 }
@@ -56,7 +56,7 @@ export function saveNfcTag(userId, nfcTag) {
   return request(`/api/users/${userId}/nfc-tag`, { method: "PUT", body: { nfcTag } });
 }
 
-// ---------- Caixas ----------
+// ---------- Caixas --------
 export function listBoxes(signal) {
   return request("/api/boxes", { signal });
 }
@@ -69,7 +69,7 @@ export function openBox(boxId) {
   return request(`/api/boxes/${boxId}/open`, { method: "POST" });
 }
 
-// ---------- Reservas ----------
+// ------ Reservas --------
 export function listReservations(signal) {
   return request("/api/reservations", { signal });
 }
